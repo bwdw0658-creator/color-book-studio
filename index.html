@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c4dff">
+<meta name="description" content="Color Book Studio - أنشئ كتب تلوين للأطفال وصدّرها PDF.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png"><title>Color Book Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f6f4ff;--cd:#fff;--tx:#241f3a;--mu:#6b6488;--pr:#7c4dff;--bd:#e3dff5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14121f;--cd:#201d31;--tx:#f1eeff;--mu:#a9a3c7;--bd:#352f52}}
+:root[data-theme="dark"]{--bg:#14121f;--cd:#201d31;--tx:#f1eeff;--mu:#a9a3c7;--bd:#352f52}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+#app{display:flex;min-height:100vh}
+nav{width:210px;background:var(--cd);border-inline-end:1px solid var(--bd);padding:14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+nav h1{font-size:17px;margin:4px 0 10px;color:var(--pr)}
+nav button{display:flex;gap:8px;align-items:center;border:0;background:none;padding:10px;border-radius:12px;cursor:pointer;text-align:start}
+nav button.on{background:var(--pr);color:#fff}nav small{font-size:14px}
+main{flex:1;padding:18px;max-width:1100px;margin:auto;width:100%;min-width:0}
+.top{display:flex;justify-content:flex-end}
+.b,.g{border:1px solid var(--pr);background:var(--pr);color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}
+.g{background:none;color:var(--tx);border-color:var(--bd)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
+.tile{background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:18px 10px;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:center}.tile b{font-size:30px}
+.mu{color:var(--mu)}
+.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}.bar h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:8px}
+.th svg,.cvp svg{width:100%;height:auto;display:block;border:1px solid var(--bd);border-radius:6px}
+.ct{font-size:13px;margin:6px 0}.ac{display:flex;gap:4px;flex-wrap:wrap}.ac button{flex:1;border:1px solid var(--bd);background:none;border-radius:8px;padding:5px;cursor:pointer}
+.form{display:flex;flex-direction:column;gap:12px;max-width:520px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px}label:has(input[type=checkbox]){flex-direction:row;align-items:center}
+input:not([type=checkbox]),select{padding:9px;border:1px solid var(--bd);border-radius:10px;background:var(--cd)}
+input[type=color]{height:42px;padding:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.cvp{max-width:420px}
+dialog{border:0;border-radius:16px;background:var(--cd);color:var(--tx);width:min(560px,94vw);padding:18px}dialog.w{width:min(900px,96vw)}
+dialog::backdrop{background:#0008}dialog label{margin:10px 0}.pv{max-height:70vh;overflow:auto}
+#toast{position:fixed;bottom:90px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#241f3a;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.3s}#toast.show{opacity:1}
+@media(max-width:800px){#app{flex-direction:column}
+nav{position:fixed;bottom:0;inset-inline:0;top:auto;width:100%;height:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);border-inline-end:0;z-index:5}
+nav h1,nav small{display:none}nav button{padding:8px 10px;font-size:20px}main{padding-bottom:90px}.two{grid-template-columns:1fr}}
+</style></head><body><div id="app"><nav id="nav"></nav><main id="main"></main></div><dialog id="dlg"></dialog><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const T={ar:{app:'استوديو كتب التلوين',n_dash:'الرئيسية',n_create:'كتاب جديد',n_pages:'مولّد الصفحات',n_cover:'مصمم الغلاف',n_export:'تصدير PDF',n_projects:'مشاريعي',n_set:'اللغة والإعدادات',welcome:'أنشئ كتاب تلوين كامل للأطفال',wsub:'اكتب فكرة بسيطة وسيولّد التطبيق صفحات بخطوط سوداء سميكة جاهزة للطباعة.',current:'المشروع الحالي',pgs:'صفحة',nobook:'لا يوجد كتاب مفتوح. أنشئ كتاباً أو افتح مشروعاً.',title:'عنوان الكتاب',idea:'الفكرة / الوصف',cat:'الفئة',age:'الفئة العمرية',count:'عدد الصفحات',cx:'تعقيد الرسم',make:'إنشاء خطة الكتاب والصفحات',untitled:'كتاب بدون عنوان',ph_title:'مثال: حيوانات الغابة اللطيفة',ph_idea:'مثال: قطة وأرنب وطائر',c_animals:'حيوانات',c_cars:'سيارات',c_dinos:'ديناصورات',c_space:'الفضاء',c_nature:'الطبيعة',c_fantasy:'الخيال',c_mix:'منوّع (كل الأشكال)',a0:'3–5 سنوات (خطوط سميكة جداً)',a1:'6–8 سنوات',a2:'9–12 سنة (خطوط أدق)',x0:'بسيط',x1:'متوسط',x2:'مفصّل',add:'إضافة صفحة',regall:'إعادة توليد الكل',preview:'معاينة الكتاب',subject:'الرسمة',caption:'وصف (اختياري)',flip:'قلب أفقياً',save:'حفظ',cancel:'إلغاء',author:'اسم المؤلف',bg:'لون الخلفية',bg2:'لون التدرّج',grad:'استخدام التدرّج',illus:'رسمة الغلاف',auto:'تلقائي',dlcover:'تنزيل الغلاف (PNG عالي الدقة)',inclcover:'تضمين الغلاف',exp:'إنشاء وتنزيل PDF',nolib:'تعذّر تحميل مكتبة PDF. تحقق من الاتصال بالإنترنت.',open:'فتح',del:'حذف',sure:'تأكيد؟',empty:'لا توجد مشاريع بعد.',lang:'اللغة',up:'قبل',down:'بعد',regen:'إعادة توليد',edit:'تعديل',exporting:'جارٍ التصدير',made:'تم إنشاء الكتاب',pdfnote:'PDF بمقاس US Letter (8.5×11 بوصة) بدقة 200 DPI تقريباً.',engnote:'محرك الرسم الحالي: SVG محلي (مجاني ويعمل دون اتصال). هذا ليس ذكاءً اصطناعياً: الرسومات تُركَّب من مكتبة أشكال مدمجة وتتنوّع بالزخارف والقلب والتفاصيل، فعند زيادة عدد الصفحات عن عدد الأشكال تتكرر الرسمة بتفاصيل مختلفة. يمكن إضافة محرك ذكاء اصطناعي لاحقاً عبر سجل ENG في الشيفرة.',cover:'الغلاف',pg:'صفحة'},
+en:{app:'Color Book Studio',n_dash:'Home',n_create:'New Book',n_pages:'Page Generator',n_cover:'Cover Designer',n_export:'PDF Export',n_projects:'My Projects',n_set:'Language & Settings',welcome:'Create a full children’s coloring book',wsub:'Type a simple idea and the app generates bold, print-ready black line-art pages.',current:'Current project',pgs:'pages',nobook:'No book is open. Create a book or open a project.',title:'Book title',idea:'Idea / description',cat:'Category',age:'Age group',count:'Number of pages',cx:'Drawing complexity',make:'Generate book plan and pages',untitled:'Untitled book',ph_title:'e.g. Cute forest animals',ph_idea:'e.g. cat, bunny and bird',c_animals:'Animals',c_cars:'Cars',c_dinos:'Dinosaurs',c_space:'Space',c_nature:'Nature',c_fantasy:'Fantasy',c_mix:'Mixed (all shapes)',a0:'Ages 3–5 (extra thick lines)',a1:'Ages 6–8',a2:'Ages 9–12 (finer lines)',x0:'Simple',x1:'Medium',x2:'Detailed',add:'Add page',regall:'Regenerate all',preview:'Preview book',subject:'Illustration',caption:'Caption (optional)',flip:'Flip horizontally',save:'Save',cancel:'Cancel',author:'Author name',bg:'Background color',bg2:'Gradient color',grad:'Use gradient',illus:'Cover illustration',auto:'Auto',dlcover:'Download cover (hi-res PNG)',inclcover:'Include cover',exp:'Build and download PDF',nolib:'Could not load the PDF library. Check your internet connection.',open:'Open',del:'Delete',sure:'Sure?',empty:'No projects yet.',lang:'Language',up:'Earlier',down:'Later',regen:'Regenerate',edit:'Edit',exporting:'Exporting',made:'Book created',pdfnote:'US Letter (8.5×11 in) PDF at about 200 DPI.',engnote:'Current drawing engine: local SVG (free, works offline). This is not AI: drawings are composed from a built-in shape library and varied with decorations, flipping and detail level, so if pages exceed the number of shapes a drawing repeats with different details. An AI engine can be plugged in later via the ENG registry in the code.',cover:'Cover',pg:'Page'}};
+const N={cat:['Cat','قطة'],fish:['Fish','سمكة'],bird:['Bird','طائر'],bunny:['Bunny','أرنب'],turtle:['Turtle','سلحفاة'],car:['Car','سيارة'],bus:['Bus','حافلة'],truck:['Truck','شاحنة'],trex:['T-Rex','ديناصور'],longneck:['Long-neck dino','ديناصور طويل الرقبة'],egg:['Dino egg','بيضة ديناصور'],rocket:['Rocket','صاروخ'],planet:['Planet','كوكب'],star:['Star','نجمة'],alien:['Alien','فضائي'],flower:['Flower','زهرة'],tree:['Tree','شجرة'],sun:['Sun','شمس'],butterfly:['Butterfly','فراشة'],mushroom:['Mushroom','فطر'],castle:['Castle','قلعة'],crown:['Crown','تاج'],hat:['Magic hat','قبعة ساحر']};
+const CAT={animals:['cat','fish','bird','bunny','turtle'],cars:['car','bus','truck'],dinos:['trex','longneck','egg'],space:['rocket','planet','star','alien'],nature:['flower','tree','sun','butterfly','mushroom'],fantasy:['castle','crown','hat']};
+// ---- line-art library (400x400 local space; shared stroke style is set by the page) ----
+const E=(x,y,a,b)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`,C=(x,y,r)=>E(x,y,r,r),Q=(x,y,w,h,k=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k}"/>`,P=(d,n)=>`<path d="${d}"${n?' fill="none"':''}/>`,O=(x,y,z=7)=>`<circle cx="${x}" cy="${y}" r="${z}" fill="#000"/>`;
+const ring=(n,R,x,y,f)=>Array.from({length:n},(_,i)=>f(Math.round(x+Math.cos(i*6.283/n)*R),Math.round(y+Math.sin(i*6.283/n)*R),i)).join('');
+const D={
+cat:()=>P('M285 300C340 300 360 230 330 200',1)+E(200,280,90,80)+P('M140 100L130 40L180 85Z')+P('M260 100L270 40L220 85Z')+C(200,150,70)+O(175,145)+O(225,145)+P('M190 170L210 170L200 182Z')+P('M130 165L70 155M130 180L70 190M270 165L330 155M270 180L330 190',1),
+fish:()=>P('M290 200L375 135L375 265Z')+E(180,200,120,75)+O(110,185)+P('M150 130C170 80 220 85 235 128Z')+P('M120 215Q150 235 175 215',1)+C(60,110,12)+C(35,70,8)+P('M215 150C235 190 235 215 215 250',1),
+bird:()=>P('M110 250L45 225L55 285Z')+E(200,250,90,70)+P('M150 235C190 185 235 255 195 290Z')+C(270,170,50)+P('M315 165L365 182L315 198Z')+O(285,160)+P('M180 315L180 365M220 315L220 365M160 365L200 365M200 365L240 365',1),
+bunny:()=>E(200,290,85,80)+E(165,70,22,60)+E(235,70,22,60)+C(200,170,60)+O(180,165)+O(220,165)+P('M190 185L210 185L200 197Z')+C(290,335,24)+P('M150 195L90 190M150 205L90 215M250 195L310 190M250 205L310 215',1),
+turtle:()=>P('M70 270C70 140 330 140 330 270Z')+P('M200 150L200 270M140 170L150 270M260 170L250 270M100 215L300 215',1)+E(125,290,30,22)+E(275,290,30,22)+C(355,235,34)+O(365,227)+P('M70 255L35 270L70 275Z'),
+car:()=>P('M40 265L55 205L130 200L175 140L290 140L335 200L370 215L370 265Z')+P('M142 200L182 150L225 150L225 200Z')+P('M240 150L283 150L318 200L240 200Z')+C(120,268,42)+C(290,268,42)+C(120,268,16)+C(290,268,16),
+bus:()=>Q(30,110,340,160,24)+[55,130,205,280].map(x=>Q(x,135,60,55,8)).join('')+P('M30 225L370 225',1)+C(110,275,36)+C(290,275,36)+C(110,275,12)+C(290,275,12),
+truck:()=>Q(30,110,215,150,10)+P('M245 160L320 160L372 215L372 260L245 260Z')+Q(268,175,45,38,6)+C(100,270,38)+C(300,270,38)+C(100,270,13)+C(300,270,13),
+trex:()=>P('M70 250L10 295L85 285L100 335L145 335L150 290L200 295L205 335L250 335C255 300 265 270 270 230C300 235 340 220 345 180C350 130 330 100 280 100C230 100 215 130 200 150C130 150 70 190 70 250Z')+O(310,135)+P('M295 195L305 178L315 195L325 178L335 195',1)+P('M150 215C170 215 180 235 170 250',1),
+longneck:()=>Q(160,300,32,70,10)+Q(262,300,32,70,10)+P('M320 260L385 305L310 292Z')+E(230,265,100,55)+P('M150 250L120 110C112 55 188 55 180 110L200 235Z')+O(138,80),
+egg:()=>P('M200 40C290 40 330 180 330 250C330 330 270 370 200 370C130 370 70 330 70 250C70 180 110 40 200 40Z')+P('M80 230L130 190L175 235L225 190L270 235L322 195',1)+C(150,310,16)+C(250,300,20)+C(215,110,14),
+rocket:()=>P('M130 235L75 310L135 285Z')+P('M270 235L325 310L265 285Z')+P('M200 30C270 90 285 190 270 285L130 285C115 190 130 90 200 30Z')+C(200,150,38)+P('M160 285L200 365L240 285Z'),
+planet:()=>C(200,200,105)+C(155,150,18)+C(250,245,25)+C(240,140,10)+'<ellipse cx="200" cy="215" rx="175" ry="38" fill="none" transform="rotate(-18 200 200)"/>',
+star:()=>P('M200 30L248 150L375 155L275 238L310 365L200 295L90 365L125 238L25 155L152 150Z')+O(170,200)+O(230,200)+P('M170 245Q200 275 230 245',1),
+alien:()=>P('M150 95L120 40M250 95L280 40',1)+C(118,35,13)+C(282,35,13)+Q(150,250,100,110,35)+E(200,170,100,90)+E(160,160,24,32)+E(240,160,24,32)+O(160,168,12)+O(240,168,12)+P('M165 215Q200 245 235 215',1),
+flower:()=>P('M200 190L200 375',1)+P('M200 310C130 280 110 330 125 340C165 350 200 330 200 310Z')+P('M200 280C270 250 290 300 275 310C235 320 200 300 200 280Z')+ring(8,68,200,120,(x,y)=>E(x,y,33,33))+C(200,120,34),
+tree:()=>Q(172,230,56,145,8)+C(200,140,95)+C(120,210,62)+C(280,210,62)+C(160,120,14)+C(240,170,14)+C(125,215,12)+C(285,215,12),
+sun:()=>ring(12,0,200,200,(x,y,i)=>{const a=i*.5236;return P(`M${200+Math.cos(a)*105|0} ${200+Math.sin(a)*105|0}L${200+Math.cos(a)*175|0} ${200+Math.sin(a)*175|0}`,1)})+C(200,200,85)+O(172,180)+O(228,180)+P('M165 225Q200 262 235 225',1),
+butterfly:()=>E(120,150,80,62)+E(280,150,80,62)+E(130,270,60,50)+E(270,270,60,50)+C(115,150,24)+C(285,150,24)+E(200,210,16,95)+P('M195 120L160 60M205 120L240 60',1)+C(160,58,8)+C(240,58,8),
+mushroom:()=>Q(155,215,90,140,35)+P('M55 225C55 90 345 90 345 225Z')+C(130,170,20)+C(225,145,24)+C(285,195,16),
+castle:()=>Q(100,170,200,200)+Q(55,100,70,270)+Q(275,100,70,270)+P('M45 100L90 25L135 100Z')+P('M265 100L310 25L355 100Z')+P('M170 370L170 300C170 255 230 255 230 300L230 370Z')+Q(78,160,24,40,12)+Q(298,160,24,40,12)+P('M200 170L200 90',1)+P('M200 90L250 108L200 126Z'),
+crown:()=>P('M60 300L40 120L130 200L200 90L270 200L360 120L340 300Z')+Q(60,300,280,45,12)+C(40,115,16)+C(200,85,16)+C(360,115,16)+C(130,322,12)+C(200,322,12)+C(270,322,12),
+hat:()=>P('M205 30C230 120 290 230 300 290L100 290C115 230 185 120 205 30Z')+E(200,300,160,38)+P('M200 130L208 152L230 160L208 168L200 190L192 168L170 160L192 152Z')+P('M112 255Q200 280 288 255',1)};
+const DP=['M0 -22L6 -7L22 -6L9 3L14 20L0 10L-14 20L-9 3L-22 -6L-6 -7Z','M0 20C-40 -10 -25 -35 0 -15C25 -35 40 -10 0 20Z','M0 -24L6 -6L24 0L6 6L0 24L-6 6L-24 0L-6 -6Z','M-40 12C-62 12 -62 -18 -36 -18C-30 -46 12 -46 16 -20C46 -26 52 12 30 12Z'];
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const SV=(b)=>`<svg xmlns="http://www.w3.org/2000/svg" width="850" height="1100" viewBox="0 0 850 1100">${b}</svg>`;
+// ---- engine registry: add an AI engine here later (gen may return a Promise of SVG markup) ----
+const ENG={svg:{name:'Local SVG',gen:(pg,bk)=>{const R=rng(pg.seed),sw=[9,7,5][bk.age],s=[2,1.75,1.5][bk.cx];let d='';
+ if(bk.cx==2){let g='M50 1040';for(let i=0;i<19;i++)g+='l20 -40 20 40';d+=P(g,1)}
+ if(bk.cx>0)d+=`<rect x="28" y="28" width="794" height="1044" rx="30" fill="none"/>`;
+ for(let i=0;i<[2,5,9][bk.cx];i++){const top=R()<.5,x=70+R()*710|0,y=top?55+R()*115|0:955+R()*75|0,z=(.6+R()*.7).toFixed(2);d+=`<path transform="translate(${x} ${y}) scale(${z})" d="${DP[R()*4|0]}"/>`}
+ return SV(`<rect width="850" height="1100" fill="#fff"/><g fill="#fff" stroke="#000" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">${d}<g transform="translate(425 540) scale(${pg.flip?-s:s} ${s}) translate(-200 -200)" stroke-width="${(sw/s).toFixed(2)}">${D[pg.sub]()}</g></g>`)}}};
+const gen=(pg,bk)=>ENG[bk.eng||'svg'].gen(pg,bk);
+// ---- state ----
+let S=(()=>{try{return JSON.parse(localStorage.getItem('cbs1'))||{lang:'ar',cur:null,projects:[]}}catch(e){return{lang:'ar',cur:null,projects:[]}}})(),V='dash',armed=null;
+const save=()=>{try{localStorage.setItem('cbs1',JSON.stringify(S))}catch(e){toast('Storage error')}};
+const t=k=>T[S.lang][k]??k,nm=k=>N[k][S.lang=='ar'?1:0],cur=()=>S.projects.find(p=>p.id==S.cur),uid=()=>Math.random().toString(36).slice(2,9),rs=()=>Math.random()*1e9|0;
+function toast(m){const e=$('#toast');e.textContent=m;e.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2500)}
+const pool=b=>b.cat=='mix'?Object.keys(D):CAT[b.cat];
+function plan(b){const p=pool(b),tx=(b.title+' '+b.idea).toLowerCase(),hit=p.filter(k=>tx.includes(N[k][0].toLowerCase())||tx.includes(N[k][1])),rest=p.filter(k=>!hit.includes(k)).sort(()=>Math.random()-.5),o=hit.length?hit:rest;
+ b.pages=Array.from({length:b.n},(_,i)=>({id:uid(),sub:o[i%o.length],seed:rs(),flip:Math.floor(i/o.length)%2}))}
+const PAL=['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff9ecb','#b388ff','#ff9a3c','#5ce1e6'];
+const colorize=s=>{let i=0;return s.replace(/<(ellipse|path|rect|circle)([^>]*?)\/>/g,(m,g,a)=>a.includes('fill=')?m:`<${g}${a} fill="${PAL[i++%8]}"/>`)};
+function coverSVG(b){const c=b.cv,sub=c.sub&&c.sub!='auto'?c.sub:(b.pages[0]?.sub||'cat'),ps=b.pages.map(p=>p.sub).filter(x=>x!=sub),s2=ps[0]||'star',s3=ps.find(x=>x!=s2)||'sun',ttl=c.title||b.title;
+ const L=[];let ln='';ttl.split(/\s+/).forEach(w=>{if((ln+' '+w).trim().length>14&&ln){L.push(ln);ln=w}else ln=(ln+' '+w).trim()});L.push(ln);const ls=L.slice(0,3),fs=ls.length>2?54:68;
+ const g=(k,x,y,z)=>`<g transform="translate(${x} ${y}) scale(${z}) translate(-200 -200)" stroke="#222" stroke-width="${(4/z).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round">${colorize(D[k]())}</g>`;
+ const tx=ls.map((l,i)=>`<text x="425" y="${150+i*fs*1.2}" text-anchor="middle" font-size="${fs}" font-weight="700" font-family="Tahoma,Arial,sans-serif" fill="#2b1b5e">${esc(l)}</text>`).join('');
+ const st=[[90,380,.8],[760,360,1],[100,640,.6],[770,650,.7]].map(([x,y,z])=>`<path transform="translate(${x} ${y}) scale(${z*1.4})" d="${DP[0]}" fill="#fff" stroke="#fff" stroke-width="3"/>`).join('');
+ return SV(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.bg}"/><stop offset="1" stop-color="${c.grad?c.bg2:c.bg}"/></linearGradient></defs><rect width="850" height="1100" fill="url(#g)"/><rect x="30" y="30" width="790" height="1040" rx="36" fill="none" stroke="#fff" stroke-width="10"/>${st}<rect x="95" y="70" width="660" height="${fs*1.2*ls.length+50}" rx="40" fill="#fff" opacity=".92"/>${tx}${g(sub,425,680,1.5)}${g(s2,160,930,.6)}${g(s3,690,930,.6)}${c.au?`<rect x="225" y="1000" width="400" height="56" rx="28" fill="#fff" opacity=".92"/><text x="425" y="1039" text-anchor="middle" font-size="32" font-family="Tahoma,Arial,sans-serif" fill="#2b1b5e">${esc(c.au)}</text>`:''}`)}
+async function ras(svg,w=1700,h=2200){const u=URL.createObjectURL(new Blob([await svg],{type:'image/svg+xml'})),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=u});const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);return cv}
+const dl=(blob,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.appendChild(a);a.click();a.remove()};
+const slug=b=>(b.cv.title||b.title).replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)||'book';
+async function exportPDF(){const b=cur();if(!window.jspdf)return toast(t('nolib'));const {jsPDF}=window.jspdf,d=new jsPDF({unit:'in',format:'letter',orientation:'portrait'}),L=[...($('#x_cv').checked?[coverSVG(b)]:[]),...b.pages.map(p=>gen(p,b))];
+ for(let i=0;i<L.length;i++){$('#prog').textContent=`${t('exporting')} ${i+1}/${L.length}`;const cv=await ras(L[i]);if(i)d.addPage();d.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',0,0,8.5,11)}
+ d.save(slug(b)+'.pdf');$('#prog').textContent=''}
+// ---- views ----
+const none=()=>`<p class="mu">${t('nobook')}</p><button class="b" data-a="go" data-i="create">${t('n_create')}</button>`;
+const subOpts=(s,auto)=>(auto?`<option value="auto">${t('auto')}</option>`:'')+Object.keys(D).map(k=>`<option value="${k}" ${k==s?'selected':''}>${nm(k)}</option>`).join('');
+const VW={
+dash:()=>{const b=cur();return `<h2>${t('welcome')}</h2><p class="mu">${t('wsub')}</p><div class="tiles">${[['create','✨'],['projects','📁'],['pages','🎨'],['cover','📕'],['export','📄'],['set','🌐']].map(([k,i])=>`<button class="tile" data-a="go" data-i="${k}"><b>${i}</b>${t('n_'+k)}</button>`).join('')}</div>${b?`<p>${t('current')}: <b>${esc(b.title)}</b> · ${b.pages.length} ${t('pgs')}</p>`:''}`},
+create:()=>`<h2>${t('n_create')}</h2><div class="form"><label>${t('title')}<input id="f_title" placeholder="${t('ph_title')}"></label><label>${t('idea')}<input id="f_idea" placeholder="${t('ph_idea')}"></label><label>${t('cat')}<select id="f_cat">${[...Object.keys(CAT),'mix'].map(k=>`<option value="${k}">${t('c_'+k)}</option>`).join('')}</select></label><label>${t('age')}<select id="f_age">${[0,1,2].map(i=>`<option value="${i}" ${i==1?'selected':''}>${t('a'+i)}</option>`).join('')}</select></label><label>${t('count')}: <b id="nv">20</b><input id="f_n" type="range" min="10" max="50" value="20"></label><label>${t('cx')}<select id="f_cx">${[0,1,2].map(i=>`<option value="${i}" ${i==1?'selected':''}>${t('x'+i)}</option>`).join('')}</select></label><button class="b" data-a="make">✨ ${t('make')}</button></div>`,
+pages:()=>{const b=cur();if(!b)return none();return `<div class="bar"><h2>${esc(b.title)}</h2><span class="ac"><button class="b" data-a="add">＋ ${t('add')}</button><button class="g" data-a="regall">🔄 ${t('regall')}</button><button class="g" data-a="prev">👁 ${t('preview')}</button></span></div><div class="grid">${b.pages.map((p,i)=>`<div class="card"><div class="th">${gen(p,b)}</div><div class="ct"><b>${i+1}.</b> ${nm(p.sub)}${p.cap?' — '+esc(p.cap):''}</div><div class="ac"><button data-a="up" data-i="${i}" title="${t('up')}">↑</button><button data-a="down" data-i="${i}" title="${t('down')}">↓</button><button data-a="regen" data-i="${i}" title="${t('regen')}">🔄</button><button data-a="edit" data-i="${i}" title="${t('edit')}">✏️</button><button data-a="delp" data-i="${i}" title="${t('del')}">🗑</button></div></div>`).join('')}</div>`},
+cover:()=>{const b=cur();if(!b)return none();const c=b.cv;return `<h2>${t('n_cover')}</h2><div class="two"><div class="form"><label>${t('title')}<input data-f="title" value="${esc(c.title||b.title)}"></label><label>${t('author')}<input data-f="au" value="${esc(c.au)}"></label><label>${t('bg')}<input type="color" data-f="bg" value="${c.bg}"></label><label>${t('bg2')}<input type="color" data-f="bg2" value="${c.bg2}"></label><label><input type="checkbox" data-f="grad" ${c.grad?'checked':''}> ${t('grad')}</label><label>${t('illus')}<select data-f="sub">${subOpts(c.sub||'auto',1).replace(`value="${c.sub||'auto'}"`,`value="${c.sub||'auto'}" selected`)}</select></label><button class="b" data-a="dlcover">⬇ ${t('dlcover')}</button></div><div id="cvp" class="cvp">${coverSVG(b)}</div></div>`},
+export:()=>{const b=cur();if(!b)return none();return `<h2>${t('n_export')}</h2><p>${esc(b.title)} · ${b.pages.length} ${t('pgs')}</p><p class="mu">${t('pdfnote')}</p><label><input type="checkbox" id="x_cv" checked> ${t('inclcover')}</label><p><button class="b" data-a="pdf">📄 ${t('exp')}</button></p><p id="prog" class="mu"></p>`},
+projects:()=>`<div class="bar"><h2>${t('n_projects')}</h2><button class="b" data-a="go" data-i="create">＋ ${t('n_create')}</button></div>${S.projects.length?`<div class="grid">${S.projects.map(p=>`<div class="card"><div class="th">${p.pages[0]?gen(p.pages[0],p):''}</div><div class="ct"><b>${esc(p.cv.title||p.title)}</b><br><span class="mu">${t('c_'+p.cat)} · ${p.pages.length} ${t('pgs')}</span></div><div class="ac"><button data-a="open" data-i="${p.id}">${t('open')}</button><button data-a="delproj" data-i="${p.id}">${armed==p.id?t('sure'):'🗑'}</button></div></div>`).join('')}</div>`:`<p class="mu">${t('empty')}</p>`}`,
+set:()=>`<h2>${t('n_set')}</h2><p>${t('lang')}:</p><p class="ac" style="max-width:320px"><button class="${S.lang=='ar'?'b':'g'}" data-a="lang" data-i="ar">العربية</button><button class="${S.lang=='en'?'b':'g'}" data-a="lang" data-i="en">English</button></p><p class="mu">${t('engnote')}</p>`};
+function render(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang=='ar'?'rtl':'ltr';document.title=t('app');
+ $('#nav').innerHTML=`<h1>🖍️ ${t('app')}</h1>`+[['dash','🏠'],['create','✨'],['pages','🎨'],['cover','📕'],['export','📄'],['projects','📁'],['set','🌐']].map(([k,i])=>`<button class="${V==k?'on':''}" data-a="go" data-i="${k}" aria-label="${t('n_'+k)}"><span>${i}</span><small>${t('n_'+k)}</small></button>`).join('');
+ $('#main').innerHTML=`<div class="top"><button class="g" data-a="tl">${S.lang=='ar'?'English':'العربية'}</button></div>`+VW[V]()}
+const go=v=>{V=v;render();scrollTo(0,0)},setL=l=>{S.lang=l;save();render()};
+const move=(b,i,j)=>{if(j<0||j>=b.pages.length)return;[b.pages[i],b.pages[j]]=[b.pages[j],b.pages[i]]};
+function act(a,i){const b=cur(),g=id=>$('#'+id).value;
+ if(a=='go')return go(i);if(a=='tl')return setL(S.lang=='ar'?'en':'ar');if(a=='lang')return setL(i);
+ if(a=='make'){const n={id:uid(),title:g('f_title').trim()||t('untitled'),idea:g('f_idea'),cat:g('f_cat'),age:+g('f_age'),cx:+g('f_cx'),n:+g('f_n'),pages:[],cv:{bg:'#ffe08a',bg2:'#ff9ecb',grad:1,sub:'auto',au:'',title:''}};plan(n);S.projects.unshift(n);S.cur=n.id;save();toast(t('made'));return go('pages')}
+ if(a=='open'){S.cur=i;save();return go('pages')}
+ if(a=='delproj'){if(armed==i){S.projects=S.projects.filter(p=>p.id!=i);if(S.cur==i)S.cur=S.projects[0]?.id||null;armed=null;save()}else armed=i;return render()}
+ if(a=='close')return $('#dlg').close();
+ if(!b)return;
+ if(a=='add'){const p=pool(b);b.pages.push({id:uid(),sub:p[Math.random()*p.length|0],seed:rs(),flip:Math.random()<.5?1:0})}
+ else if(a=='regall')b.pages.forEach(p=>p.seed=rs());
+ else if(a=='regen')b.pages[i].seed=rs();
+ else if(a=='up')move(b,+i,i-1);else if(a=='down')move(b,+i,+i+1);
+ else if(a=='delp')b.pages.splice(i,1);
+ else if(a=='edit'){const p=b.pages[i];$('#dlg').className='';$('#dlg').innerHTML=`<h3>${t('edit')} · ${+i+1}</h3><label>${t('subject')}<select id="e_sub">${subOpts(p.sub)}</select></label><label>${t('caption')}<input id="e_cap" value="${esc(p.cap||'')}"></label><label><input type="checkbox" id="e_flip" ${p.flip?'checked':''}> ${t('flip')}</label><div class="ac"><button class="b" data-a="esave" data-i="${i}">${t('save')}</button><button class="g" data-a="close">${t('cancel')}</button></div>`;return $('#dlg').showModal()}
+ else if(a=='esave'){const p=b.pages[i];p.sub=g('e_sub');p.cap=g('e_cap');p.flip=$('#e_flip').checked?1:0;p.seed=rs();$('#dlg').close()}
+ else if(a=='prev'){$('#dlg').className='w';$('#dlg').innerHTML=`<div class="bar"><h3>${esc(b.title)}</h3><button class="g" data-a="close">✕</button></div><div class="pv grid">${[`<div class="card cvp2">${coverSVG(b)}</div>`,...b.pages.map(p=>`<div class="card">${gen(p,b)}</div>`)].join('')}</div>`;return $('#dlg').showModal()}
+ else if(a=='dlcover'){return ras(coverSVG(b)).then(c=>c.toBlob(x=>dl(x,slug(b)+'-cover.png')))}
+ else if(a=='pdf')return exportPDF().catch(e=>{toast('PDF error');console.error(e)});
+ save();render()}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-a]');if(x)act(x.dataset.a,x.dataset.i)});
+document.addEventListener('input',e=>{const f=e.target.dataset.f,b=cur();if(e.target.id=='f_n')$('#nv').textContent=e.target.value;if(f&&b){b.cv[f]=e.target.type=='checkbox'?+e.target.checked:e.target.value;save();$('#cvp').innerHTML=coverSVG(b)}});
+render();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('Service worker registration failed:', err));
+  });
+}
+</script></body></html>
